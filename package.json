@@ -1,0 +1,1 @@
+{"name":"wunschzettel","private":true,"version":"1.0.0","description":"Markus Weihnachts-Wunschzettel","scripts":{"test":"node tests/tap-through.mjs"},"devDependencies":{"playwright-core":"^1.65.1"}}

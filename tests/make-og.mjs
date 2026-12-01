@@ -26,9 +26,9 @@ p{position:relative;font-style:italic;font-size:40px;text-shadow:0 2px 10px rgba
 <rect x="20" y="36" width="160" height="104" rx="5" fill="#fbf1d2" stroke="#d9b76a" stroke-width="2"/>
 <path d="M21,38 L94,96 Q100,101 106,96 L179,38" fill="#fff8e2" stroke="#d9b76a" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="100" cy="97" r="17" fill="url(#s)" stroke="#5c0b0b"/><path d="M100,85 L102,95 L112,97 L102,99 L100,109 L98,99 L88,97 L98,95 Z" fill="#f6d77a"/></svg>
-<div class="k">Eilpost vom Himmel</div>
-<h1>Eine Botschaft<br>vom Christkind</h1>
-<p>Markus’ Weihnachtswunschzettel 2026</p>`;
+<div class="k">Weihnachten 2026</div>
+<h1>Eilpost ans<br>Christkind</h1>
+<p>Markus’ Wunschzettel</p>`;
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--allow-file-access-from-files'] });
 const pg = await (await b.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })).newPage();
 const tmp = path.join(ROOT, 'shots', 'og.html'); fs.mkdirSync(path.dirname(tmp), { recursive: true }); fs.writeFileSync(tmp, html);

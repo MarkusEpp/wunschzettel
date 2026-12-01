@@ -552,7 +552,7 @@ const AU=(()=>{
       const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
       ctx=new AC();
       const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.3;
-      master=ctx.createGain();master.gain.value=muted?0:.9;comp.connect(master);master.connect(ctx.destination);
+      master=ctx.createGain();master.gain.value=muted?0:.8;comp.connect(master);master.connect(ctx.destination);
       ana=ctx.createAnalyser();ana.fftSize=1024;anaBuf=new Float32Array(1024);master.connect(ana);
       dry=ctx.createGain();dry.connect(comp);
       const conv=ctx.createConvolver(),len=Math.floor(ctx.sampleRate*2.8),ir=ctx.createBuffer(2,len,ctx.sampleRate);
@@ -568,7 +568,7 @@ const AU=(()=>{
     }catch(e){console.warn('Kein Ton:',e.message);ctx=null}
   }
   function resume(){if(ctx&&ctx.state==='suspended'&&!document.hidden)ctx.resume().catch(()=>{})}
-  function setMuted(b){muted=b;if(ctx)master.gain.setTargetAtTime(b?0:.9,now(),.04)}
+  function setMuted(b){muted=b;if(ctx)master.gain.setTargetAtTime(b?0:.8,now(),.04)}
   function pad(notes,dur,vol=1,t0,via,attack){
     if(!ctx)return;const t=t0==null?now()+.03:t0,a=attack||Math.min(1.4,dur*.4),pk=.13*vol/Math.sqrt(Math.max(1,notes.length/4));
     notes.forEach(m=>{for(const det of[-8,7]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f(m);o.detune.value=det;lfoG.connect(o.detune);
@@ -648,8 +648,9 @@ const AU=(()=>{
     step();
   }
   function level(){if(!ctx)return 0;ana.getFloatTimeDomainData(anaBuf);let s=0;for(let i=0;i<anaBuf.length;i++)s+=anaBuf[i]*anaBuf[i];return Math.sqrt(s/anaBuf.length)}
+  function peak(){if(!ctx)return 0;ana.getFloatTimeDomainData(anaBuf);let m=0;for(let i=0;i<anaBuf.length;i++){const v=Math.abs(anaBuf[i]);if(v>m)m=v}return m}
   document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else ctx.resume().catch(()=>{})});
-  return{init,resume,setMuted,pad,progression,stopProg,bell:(m,v,t,d)=>{if(ctx&&!document.hidden)bell(m,v,t,d)},snip,click,whoosh,tick,tear,boom,swell,harp,glass,powerDown,flutter,light,drone,carol,carolStop,level,get on(){return!!ctx},get state(){return ctx?ctx.state:'none'},get muted(){return muted}};
+  return{init,resume,setMuted,pad,progression,stopProg,bell:(m,v,t,d)=>{if(ctx&&!document.hidden)bell(m,v,t,d)},snip,click,whoosh,tick,tear,boom,swell,harp,glass,powerDown,flutter,light,drone,carol,carolStop,level,peak,get on(){return!!ctx},get state(){return ctx?ctx.state:'none'},get muted(){return muted}};
 })();
 
 /* ================= build the drawn objects ================= */

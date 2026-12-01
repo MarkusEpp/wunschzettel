@@ -24,6 +24,8 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = arg('url', `http://127.0.0.1:${server.address().port}/`);
 const qs = ['nofs', arg('reduced') ? '' : 'motion', arg('nogl') ? 'nogl' : (arg('watchdog') ? '' : 'gl=force')].filter(Boolean).join('&');
 
+/* sample the loudest output sample continuously, to spot clipping */
+const PEAK = () => page.evaluate(() => { const v = window.__pk || 0; window.__pk = 0; return v; });
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] });
 const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: +arg('dsf', 1), isMobile: true, hasTouch: true, locale: 'de-DE', reducedMotion: arg('reduced') ? 'reduce' : 'no-preference' });
 const page = await ctx.newPage();
@@ -45,9 +47,10 @@ const step = async (name, next, times, tapAt = [.6, .5]) => {
   let peak = 0; await tap(...tapAt); const t0 = Date.now();
   for (const [ms, label] of times) { const w = ms - (Date.now() - t0); if (w > 0) await page.waitForTimeout(w); await shot(name + '-' + label); peak = Math.max(peak, (await st()).lvl); }
   await idle(next); await page.waitForTimeout(700); await shot(name + '-done'); peak = Math.max(peak, (await st()).lvl);
-  results.push(`${name}: reached scene ${next} after ${Date.now() - t0} ms, peak audio level ${peak.toFixed(3)}`);
+  results.push(`${name}: reached scene ${next} after ${Date.now() - t0} ms, audio rms ${peak.toFixed(3)}, loudest sample ${(await PEAK()).toFixed(2)}`);
 };
 
+await page.addInitScript(() => { window.__pk = 0; setInterval(() => { try { const v = __wz.AU.peak(); if (v > window.__pk) window.__pk = v; } catch (e) {} }, 15); });
 await page.goto(base + '?' + qs);
 await page.waitForFunction(() => document.body.classList.contains('ready') && !__wz.S.busy, null, { timeout: 15000 });
 await page.waitForTimeout(2600);
@@ -72,7 +75,7 @@ check(!(await st()).lit && (await st()).cur === 5, 'tap beside the switch does n
 const hb = await page.locator('#hueBtn').boundingBox();
 await page.touchscreen.tap(hb.x + hb.width / 2, hb.y + hb.height / 2);
 for (const [ms, l] of [[300, 'flash'], [700, 'flash2'], [1400, 'fiat'], [2600, 'hue'], [3600, 'hue2']]) { await page.waitForTimeout(ms === 300 ? 300 : 500); await shot('light-' + l); }
-await idle(5, '__wz.S.hueLit'); await page.waitForTimeout(600); await shot('light-done'); check((await st()).lit, 'switch turns the light on');
+await idle(5, '__wz.S.hueLit'); await page.waitForTimeout(600); await shot('light-done'); check((await st()).lit, 'switch turns the light on'); results.push('light on: loudest sample ' + (await PEAK()).toFixed(2));
 await fps('hue lit', 1500);
 await page.touchscreen.tap(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.waitForTimeout(800); await shot('light-colour');
 await step('t5-glass', 6, [[600, 'crystal'], [1300, 'crystal2'], [1900, 'wall'], [2700, 'shrink'], [3500, 'shrink2'], [4100, 'window']], [.7, .9]);

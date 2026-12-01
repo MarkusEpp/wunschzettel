@@ -1,5 +1,5 @@
 // Tap through the whole presentation in an emulated phone and save screenshots.
-//   node tests/tap-through.mjs [--device pixel|small|land] [--throttle 4] [--nogl] [--url https://...] [--out name] [--dsf 1]
+//   node tests/tap-through.mjs [--device pixel|small|land|desk] [--reduced] [--watchdog] [--throttle 4] [--nogl] [--url https://...] [--out name] [--dsf 1]
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 const DEV = { pixel: { width: 412, height: 839 }, small: { width: 360, height: 640 }, land: { width: 839, height: 412 }, desk: { width: 1280, height: 720 } };
-const device = arg('device', 'pixel'), vp = DEV[device], throttle = +arg('throttle', 0), outName = arg('out', device + (throttle ? '-slow' : '') + (arg('nogl') ? '-nogl' : ''));
+const device = arg('device', 'pixel'), vp = DEV[device], throttle = +arg('throttle', 0), outName = arg('out', device + (throttle ? '-slow' : '') + (arg('nogl') ? '-nogl' : '') + (arg('reduced') ? '-reduced' : ''));
 const OUT = path.join(ROOT, 'shots', outName);
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -22,10 +22,10 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = arg('url', `http://127.0.0.1:${server.address().port}/`);
-const qs = ['nofs', 'motion', arg('nogl') ? 'nogl' : (arg('watchdog') ? '' : 'gl=force')].filter(Boolean).join('&');
+const qs = ['nofs', arg('reduced') ? '' : 'motion', arg('nogl') ? 'nogl' : (arg('watchdog') ? '' : 'gl=force')].filter(Boolean).join('&');
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] });
-const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: +arg('dsf', 1), isMobile: true, hasTouch: true, locale: 'de-DE' });
+const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: +arg('dsf', 1), isMobile: true, hasTouch: true, locale: 'de-DE', reducedMotion: arg('reduced') ? 'reduce' : 'no-preference' });
 const page = await ctx.newPage();
 const errors = [];
 page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
